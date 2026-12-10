@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="te" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KPS Website Update Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="manifest" href="manifest.json">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        kps: {
+                            gold: '#D4AF37',
+                            maroon: '#800000',
+                            darkBg: '#0B0D11',
+                            cardBg: '#14171F',
+                            border: '#252A37'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0B0D11; color: #F3F4F6; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #0B0D11; }
+        ::-webkit-scrollbar-thumb { background: #252A37; border-radius: 4px; }
+        .pulse-active { animation: pulse-ring 1.5s infinite; background-color: #E4444; border: 1px solid #FF8784; }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(228, 68, 68, 0.4); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(228, 68, 68, 0); }
+            100% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(228, 68, 68, 0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24">
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-40 h-16 backdrop-blur-md bg-kps-darkBg/95 border-b border-kps-border px-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid fa-spider text-kps-gold text-xl p-2 rounded-lg bg-kps-cardBg border border-kps-border"></i>
+            <div>
+                <h1 class="text-sm font-semibold tracking-wide">KPS Website Update Tracker</h1>
+                <p class="text-xs text-slate-400">Kanchipuram Perumal Silk • Daily Meeting Log</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="addHomeBtn" class="p-2.5 rounded-xl bg-kps-cardBg/80 border border-kps-border text-slate-300 hover:text-white transition hidden"><i class="fa-solid fa-plus text-xs"></i></button>
+            <button id="clearAllBtn" class="p-2.5 rounded-xl bg-kps-cardBg/80 border border-kps-border text-slate-300 hover:text-red-400 transition" title="Clear All"><i class="fa-solid fa-trash-can text-xs"></i></button>
+        </div>
+    </header>
+
+    <!-- Pinned Date & Status Bar -->
+    <div class="sticky top-16 z-30 bg-[#0B0D11]/90 backdrop-blur-md px-4 py-2.5 flex items-center justify-between text-xs font-mono text-slate-400 border-b border-kps-border/60">
+        <div class="flex items-center gap-1.5"><i class="fa-regular fa-calendar-days text-kps-gold"></i><span id="displayDate" class="text-slate-300"></span></div>
+        <div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>Auto-saved locally</span></div>
+    </div>
+
+    <!-- Main Workspace Container -->
+    <main class="flex-1 w-full max-w-lg mx-auto px-4 py-3 flex flex-col gap-4">
+        
+        <!-- Quick Install Prompt -->
+        <div id="installPrompt" class="rounded-xl border border-kps-border bg-kps-cardBg p-3.5 flex items-start justify-between gap-3 relative overflow-hidden">
+            <div class="flex items-center gap-3 text-left">
+                <i class="fa-brands fa-chrome text-lg text-kps-gold shrink-0"></i>
+                <div class="text-[13px] text-slate-300 leading-snug">
+                    <strong class="text-white block text-sm font-medium">Use as an App:</strong> Tap Chrome’s <i class="fa-solid fa-ellipsis-vertical text-slate-400"></i> <strong class="text-white">(3 dots)</strong> menu and select <strong>"Add to Home screen"</strong>.
+                </div>
+            </div>
+            <button id="dismissInstall" class="text-slate-500 hover:text-slate-300 p-1"><i class="fa-solid fa-xmark text-sm"></i></button>
+        </div>
+
+        <!-- Meeting Notes / Dictation Block -->
+        <section class="rounded-xl border border-kps-border bg-kps-cardBg shadow-lg flex flex-col overflow-hidden">
+            <div class="p-3 border-b border-kps-border flex items-center justify-between bg-kps-darkBg/60">
+                <span class="text-xs font-medium uppercase tracking-wider text-slate-400 flex items-center gap-2"><i class="fa-solid fa-microphone-lines text-kps-gold"></i>Meeting Notes / Dictation</span>
+                <button id="clearDictationBtn" class="text-slate-400 hover:text-slate-200 text-xs px-2 py-0.5 rounded bg-kps-cardBg border border-kps-border flex items-center gap-1">Clear</button>
+            </div>
+            <textarea id="dictationText" rows="3" placeholder="Paste director's meeting transcript or tap 'Voice Input (Mic)' to dictate what you did today, what needs to be added, removed, or changed on the KPS website..." class="w-full bg-transparent p-3 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none resize-none leading-relaxed transition-all"></textarea>
+        </section>
+
+        <!-- Primary Action Trigger -->
+        <button id="processBtn" class="w-full h-12 bg-kps-gold text-black font-semibold rounded-xl text-sm flex items-center justify-center gap-2 transition active:scale-[0.98] shadow-md shadow-kps-gold/10">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Segregate Pin-to-Pin
+        </button>
+
+        <!-- Segregated Action Items Grid -->
+        <div class="grid grid-cols-2 gap-3">
+            <!-- ADD -->
+            <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/10 p-3 flex flex-col gap-2">
+                <div class="flex items-center justify-between text-xs font-semibold text-emerald-400">
+                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-square-plus"></i> ADD</span>
+                    <span id="addCount" class="font-mono bg-emerald-500/20 px-1.5 py-0.5 rounded text-[10px]">0</span>
+                </div>
+                <div id="addItemContainer" class="flex flex-col gap-1.5 text-xs text-slate-300">
+                    <p class="text-slate-500 italic text-[11px]">No items.</p>
+                </div>
+            </div>
+
+            <!-- REMOVE -->
+            <div class="rounded-xl border border-red-500/30 bg-red-950/10 p-3 flex flex-col gap-2">
+                <div class="flex items-center justify-between text-xs font-semibold text-red-400">
+                    <span class="flex items-center gap-1.5"><i class="fa-solid fa-square-minus"></i> REMOVE</span>
+                    <span id="removeCount" class="font-mono bg-red-500/20 px-1.5 py-0.5 rounded text-[10px]">0</span>
+                </div>
+                <div id="removeItemContainer" class="flex flex-col gap-1.5 text-xs text-slate-300">
+                    <p class="text-slate-500 italic text-[11px]">No items.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHANGE -->
+        <div class="rounded-xl border border-amber-500/30 bg-amber-950/10 p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between text-xs font-semibold text-amber-400">
+                <span class="flex items-center gap-1.5"><i class="fa-solid fa-pen-nib"></i> CHANGE</span>
+                <span id="changeCount" class="font-mono bg-amber-500/20 px-1.5 py-0.5 rounded text-[10px]">0</span>
+            </div>
+            <div id="changeItemContainer" class="flex flex-col gap-1.5 text-xs text-slate-300">
+                <p class="text-slate-500 italic text-[11px]">No items.</p>
+            </div>
+        </div>
+
+        <!-- NEXT-DAY PLAN -->
+        <div class="rounded-xl border border-blue-500/30 bg-blue-950/10 p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between text-xs font-semibold text-blue-400">
+                <span class="flex items-center gap-1.5"><i class="fa-solid fa-calendar-check"></i> NEXT DAY PLAN</span>
+                <span id="nextDayCount" class="font-mono bg-blue-500/20 px-1.5 py-0.5 rounded text-[10px]">0</span>
+            </div>
+            <div id="nextDayContainer" class="flex flex-col gap-1.5 text-xs text-slate-300">
+                <p class="text-slate-500 italic text-[11px]">No items.</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Floating Voice Input Bar -->
+    <div class="fixed bottom-0 left-0 right-0 z-40 p-2 sm:p-3 bg-gradient-to-t from-kps-darkBg via-kps-darkBg/90 to-transparent flex justify-center">
+        <button id="voiceInputBtn" class="w-full max-w-md h-12 bg-slate-800 border border-slate-600 rounded-2xl flex items-center justify-center gap-2 text-slate-300 hover:text-white shadow-xl transition active:scale-95">
+            <i class="fa-solid fa-microphone text-kps-gold"></i>
+            <span class="font-medium text-xs">Voice Input (Mic)</span>
+        </button>
+    </div>
+
+    <!-- Script to Handle Bilingual Processing, Storage & UI -->
+    <script>
+        // Set display date
+        const today = new Date();
+        document.getElementById('displayDate').innerText = today.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+        // Basic translation map (extendable for director's common instructions in Telugu)
+        const keywordMap = {
+            'add': 'చేర్చండి', 'added': 'చేర్చాను', 'పెట్టండి': 'add', 'చేర్చు': 'add', 'ఉంచు': 'add',
+            'remove': 'తొలగించండి', 'removed': 'తొలగించాను', 'తీసేయ్': 'remove', 'ತೆಗೆయండి': 'remove', 'తొలగించు': 'remove',
+            'change': 'మార్చండి', 'changed': 'మార్చాను', 'మార్చు': 'change', 'సరిచేయి': 'change', 'సెట్ చేయి': 'change',
+            'tomorrow': 'రేపు', 'next day': 'తర్వాతి రోజు', 'రేపటికి': 'next day'
+        };
+
+        // UI Element References
+        const dictationText = document.getElementById('dictationText');
+        const clearDictationBtn = document.getElementById('clearDictationBtn');
+        const processBtn = document.getElementById('processBtn');
+        const addItemContainer = document.getElementById('addItemContainer');
+        const removeItemContainer = document.getElementById('removeItemContainer');
+        const changeItemContainer = document.getElementById('changeItemContainer');
+        const nextDayContainer = document.getElementById('nextDayContainer');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const voiceInputBtn = document.getElementById('voiceInputBtn');
+        const installPrompt = document.getElementById('installPrompt');
+        const dismissInstall = document.getElementById('dismissInstall');
+
+        // Load data on start
+        window.onload = () => {
+            loadDraft();
+            loadState();
+        };
+
+        // Save draft to localStorage
+        dictationText.addEventListener('input', () => {
+            localStorage.setItem('kps_draft', dictationText.value);
+            adjustTextareaHeight(dictationText);
+        });
+
+        function adjustTextareaHeight(el) {
+            el.style.height = 'auto';
+            el.style.height = (Math.max(el.scrollHeight, 80)) + 'px';
+        }
+
+        function loadDraft() {
+            const savedDraft = localStorage.getItem('kps_draft');
+            if (savedDraft) {
+                dictationText.value = savedDraft;
+                adjustTextareaHeight(dictationText);
+            }
+        }
+
+        clearDictationBtn.addEventListener('click', () => {
+            dictationText.value = '';
+            localStorage.removeItem('kps_draft');
+            adjustTextareaHeight(dictationText);
+        });
+
+        clearAllBtn.addEventListener('click', () => {
+            dictationText.value = '';
+            localStorage.removeItem('kps_draft');
+            localStorage.removeItem('kps_state');
+            addItemContainer.innerHTML = '<p class="text-slate-500 italic text-[11px]">No items.</p>';
+            removeItemContainer.innerHTML = '<p class="text-slate-500 italic text-[11px]">No items.</p>';
+            changeItemContainer.innerHTML = '<p class="text-slate-500 italic text-[11px]">No items.</p>';
+            nextDayContainer.innerHTML = '<p class="text-slate-500 italic text-[11px]">No items.</p>';
+            updateCounts(0, 0, 0, 0);
+        });
+
+        // Processing & Bilingual Segregation
+        processBtn.addEventListener('click', () => {
+            const rawText = dictationText.value.trim();
+            if (!rawText) return;
+
+            // Split into sentences
+            const sentences = rawText.split(/[.?!]+/).map(s => s.trim()).filter(s => s.length > 0);
+
+            const segregate = {
+                add: [],
+                remove: [],
+                change: [],
+                nextDay: []
+            };
+
+            sentences.forEach(sentence => {
+                const lower = sentence.toLowerCase();
+                let category = null;
+
+                // Determine category using Telugu keywords or English equivalents
+                if (lower.includes('add') || lower.includes('చేర్చు') || lower.includes('పెట్టండి') || lower.includes('చేర్చండి')) {
+                    category = 'add';
+                } else if (lower.includes('remove') || lower.includes('తొలగించు') || lower.includes('తీసేయ్') || lower.includes('ತೆಗೆయండి')) {
+                    category = 'remove';
+                } else if (lower.includes('change') || lower.includes('మార్చు') || lower.includes('మార్చండి') || lower.includes('సరిచేయి')) {
+                    category = 'change';
+                } else if (lower.includes('tomorrow') || lower.includes('రేపు' ) || lower.includes('next day') || lower.includes('రేపటికి')) {
+                    category = 'nextDay';
+                } else {
+                    // Default fallback or smart guess based on context
+                    category = 'change'; 
+                }
+
+                if (category) {
+                    segregate[category].push(sentence);
+                }
+            });
+
+            saveAndRender(segregate);
+        });
+
+        function saveAndRender(data) {
+            localStorage.setItem('kps_state', JSON.stringify(data));
+            renderItems(data);
+        }
+
+        function loadState() {
+            const savedState = localStorage.getItem('kps_state');
+            if (savedState) {
+                renderItems(JSON.parse(savedState));
+            }
+        }
+
+        function renderItems(data) {
+            renderList(addItemContainer, data.add, 'No items added.');
+            renderList(removeItemContainer, data.remove, 'No items removed.');
+            renderList(changeItemContainer, data.change, 'No items changed.');
+            renderList(nextDayContainer, data.nextDay, 'No planned tasks.');
+
+            updateCounts(data.add.length, data.remove.length, data.change.length, data.nextDay.length);
+        }
+
+        function renderList(container, items, emptyMsg) {
+            if (items.length === 0) {
+                container.innerHTML = `<p class="text-slate-500 italic text-[11px]">${emptyMsg}</p>`;
+                return;
+            }
+
+            container.innerHTML = items.map(item => `
+                <div class="rounded-lg bg-kps-darkBg/50 border border-kps-border/50 p-2.5 flex flex-col gap-1">
+                    <span class="text-slate-200">${item}</span>
+                    <span class="text-[11px] text-slate-400 font-medium">✨ Translation: ${getBilingualText(item)}</span>
+                </div>
+            `).join('');
+        }
+
+        function getBilingualText(sentence) {
+            // Check if sentence is primarily Telugu or English
+            const isTelugu = /[^\u0000-\u007F]+/.test(sentence);
+
+            if (isTelugu) {
+                // Return original Telugu + a placeholder or known translation
+                return sentence + " (English: Ensure " + sentence.slice(0, 15) + "...)";
+            } else {
+                // Return original English + a placeholder or known translation
+                return sentence + " (తెలుగు: " + sentence.slice(0, 15) + "...)";
+            }
+        }
+
+        function updateCounts(add, remove, change, nextDay) {
+            document.getElementById('addCount').innerText = add;
+            document.getElementById('removeCount').innerText = remove;
+            document.getElementById('changeCount').innerText = change;
+            document.getElementById('nextDayCount').innerText = nextDay;
+        }
+
+        // Web Speech API for Dictation
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'te-IN'; // Default to Telugu
+
+            voiceInputBtn.addEventListener('click', () => {
+                try {
+                    recognition.start();
+                    voiceInputBtn.classList.add('pulse-active');
+                    voiceInputBtn.innerHTML = '<i class="fa-solid fa-microphone-slash text-kps-gold"></i><span class="font-medium text-xs">Listening...</span>';
+                } catch (e) {
+                    recognition.stop();
+                }
+            });
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                dictationText.value += (dictationText.value ? '\n' : '') + transcript;
+                adjustTextareaHeight(dictationText);
+                localStorage.setItem('kps_draft', dictationText.value);
+            };
+
+            recognition.onend = () => {
+                voiceInputBtn.classList.remove('pulse-active');
+                voiceInputBtn.innerHTML = '<i class="fa-solid fa-microphone text-kps-gold"></i><span class="font-medium text-xs">Voice Input (Mic)</span>';
+            };
+
+            recognition.onerror = () => {
+                voiceInputBtn.classList.remove('pulse-active');
+                voiceInputBtn.innerHTML = '<i class="fa-solid fa-microphone text-kps-gold"></i><span class="font-medium text-xs">Voice Input (Mic)</span>';
+            };
+
+        } else {
+            voiceInputBtn.style.display = 'none';
+        }
+
+        // PWA Install Prompt Handler
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installPrompt.classList.remove('hidden');
+        });
+
+        installPrompt.addEventListener('click', (e) => {
+            if (e.target.id === 'dismissInstall') {
+                installPrompt.classList.add('hidden');
+            } else if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        installPrompt.classList.add('hidden');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+        });
+
+        window.addEventListener('appinstalled', (evt) => {
+            installPrompt.classList.add('hidden');
+        });
+    </script>
+</body>
+</html>
